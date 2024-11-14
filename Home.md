@@ -10,4 +10,7 @@ Meteor2 relies Bowtie2 (
 cp 
 ```
 
-# 
+# Profiling metagenomes
+
+1. Download catalogue
+2. 
