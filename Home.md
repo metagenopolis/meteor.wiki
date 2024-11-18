@@ -33,8 +33,8 @@ Typically, the process will follow these steps:
 1. [Download or build a reference catalogue with **meteor download**](#1-download-or-build-a-custom-reference)
 2. [Organize the fastq into a specific directory structure with **meteor fastq**](#2-import-fastq)
 3. [Generate the gene count table with **meteor mapping**](#3-generate-the-gene-count-table)
-4. Compute taxonomical and/or functional abundances with **meteor profile**
-5. Merge sample profiles with **meteor merge**
+4. [Compute taxonomical and/or functional abundances with **meteor profile**](#4-compute-species-and-functions-abundance)
+5. [Merge sample profiles with **meteor merge**](#5-merging-tables)
 6. Generate strain profiles with **meteor strain**
 7. Build phylogenetic trees with **meteor tree**.
 
@@ -46,7 +46,7 @@ Meteor2 requires to download locally a microbial gene catalogue. There are curre
 
 For a given ecosystem, two versions of the catalogue coexist: _full_ and _fast_. The _fast_ version is a streamlined version of the _full_ version, reduced to the 100 core genes of each MSP. It uses less time and memory to process samples, with a slight loss of specificity. Of course, functional profiling, which demands accessory genes detection, estimation and annotation, cannot be perform in fast mode.
 
-Here, for demonstration purpose, we will take advantage of the fast mode, and download the catalogue associated with the human gut ecosytem:
+Here, for demonstration purpose, we will take advantage of the fast mode, and download the catalogue associated with the human gut ecosytem (1.2 G, ~2 minutes to get the .tar.gz file and extract it):
 
 ```
 meteor download -i human_gut --fast -o $CATALOGUE_DIR
@@ -60,74 +60,91 @@ If you have already built your own catalogue, and you want to use it with Meteor
 ### 2. Organize your sample directory
 -------------------
 
-Meteor2 needs fastq files to be in a specific architecture (basically, one directory for one sample containing all fastq, associated with specific json files). You will find comparable json files in all Meteor2 output. They are easily recognized thanks to their intruiguing suffix: _census_stage_N.json. In fastq directories, N = 0; in mapping directories, N = 1, etc. Don't overlook them, they are full of highly valuable information, such as "when? what parameters? which version?" or metrics directly computed on samples (examples will come later). 
+Meteor2 needs fastq files to be in a specific architecture (basically, one directory for one sample containing all its fastq, associated with specific json files). You will find comparable json files in all Meteor2 output. They are easily recognized thanks to their intruiguing suffix: _census_stage_N.json. In fastq directories, N = 0; in mapping directories, N = 1, etc. Don't overlook them, they are full of highly valuable information, such as "when? what parameters? which version?" or metrics directly computed on samples (examples will come later). 
 
-In this tutorial, we will work on samples from [PRJEB42906](https://www.ebi.ac.uk/ena/browser/view/PRJEB42906), where healthy volunteers consumed a resistant dextrine or a control product and collected their feces at baseline and X weeks later. For saving time, we have selected 8 individuals from the resistant dextrine groups, and rarefied their samples (n = 16) to 100,000 reads each. To download them, type:
+In this tutorial, we will work on samples from [PRJEB42906](https://www.ebi.ac.uk/ena/browser/view/PRJEB42906), where healthy volunteers consumed a resistant dextrine or a control product and collected their feces at baseline and X weeks later. For saving time, we have selected 8 individuals from the resistant dextrine groups, and rarefied their samples (n = 16) to 100,000 reads each (200M in total). To download them in $FASTQ_DIR, type:
 
 ```
 wget
 ```
 
-All the fastq files are downloaded in the same directory. Fortunately, Meteor2 will help you in creating the correct directory structure:
+All the fastq files are downloaded in the same directory. Fortunately, Meteor2 will help you in creating the correct directory structure (here in $SAMPLE_DIR):
 
 ```
-meteor fastq
+meteor fastq -i $FASTQ_DIR -o $SAMPLE_DIR
 ```
 
+Note that you do not need to create $SAMPLE_DIR; Meteor2 will create it if it does not exist (as all further output directories).
 
-Meteor requires a first of fastq indexing:
-```
-meteor fastq -i <fastqdir>  [-p paired reads] -n <projectname> -o <outputdir>
-```
-When multiple sequencing are available for a library, the option -m allows to group these samples.
-Example:
+Take a few seconds to navigate through $SAMPLE_DIR. You will notice that Meteor2 did not delete the files from $FASTQ_DIR nor did it copied them: only symbolic links were created. So **don't remove or delete the initial files!** Have also a look at the json file that was created. It contains only minimal set of information needed for Meteor2, but if you need to keep more staff about your sample (for example, the sequencing perform), you can add a field 'additional_info' and put anything you want in it.
 
-Illumina_lib1-**SAMPLE_01**.fastq <br />
-Illumina_lib1-**SAMPLE_02**.fastq <br />
-Illumina_lib2-**SAMPLE_01**.fastq <br />
-Illumina_lib2-**SAMPLE_02**.fastq <br />
-
-In this case, the following command will group these samples the same library:
-```
-meteor fastq -i ./  -m SAMPLE_\\d+ -n projectname -o outputdir
-```
+In this case, we had only one fastq per sample. If you have multiple fastq for one file, use the option `-m` so that Meteor2 knows they come from the same sample and should be treated as one unique fastq. For example, if filenames contain the string 'SAMPLE_01' or 'SAMPLE_02', you can specify to Meteor2 to create two directories SAMPLE_01/ and SAMPLE_02/ with the command `-m SAMPLE_\\d+`.
+ 
 
 ### 3. Generate the gene count table
 ----------------
-Now you have your catalogue and your samples in the correct structure, you can finally start the actual sample processing!
+Since you have your catalogue and your samples in the correct structure, you can finally start the actual sample processing!
 Mapping the fastq files against the gene catalogue is a crucial step, as the mapped files (in cram format) really are the central piece of the whole Meteor2 machinery. They will be used to generate the gene count table from which species and functions abundance arise, but also to call SNPs and profile your sample at strain level.
 
- 
+In short, Meteor2 calls bowtie2 to map reads against the catalogue genes; aligned reads are then filtered to keep only those above a customizable identity threshold (`--id`). When using a full catalogue, we will generally choose 95% identity. With the fast version, to decrease false positives number, we recommend to use 97% identity. These thresholds are used by Meteor2, which automatically adapts its default parameter to the kind of catalogue you specified. Bowtie2 output is a cram file: based on this, Meteor2 will count how many reads mapped on each gene and generate the gene count table. Different counting strategies are currently implemented (total, unique, or smart shared - the default one). Go to this page if you want to find more about counting stategies.
+By default, the cram file generated during the mapping step is deleted at the end of the task. If you are only interested in profiling at species and functional level, that's not an issue. However, if you want to perform strain analysis, you need to specify Meteor2 to keep this file with the option `--kf`. More precisely, this option ensures that you keep only the part of the cram fime required for strain profiling - i.e., reads mapping on the 100 core genes of an MSP.
 
-The fastq files are mapped against a catalogue to generate a gene count table with the following command:
-```
-meteor mapping -i <fastqdir/sampledir> -r <refdir> -o <mappingdir>
-```
-We recommend to first filter out reads with low-quality, length < 60nt or belonging to the host.
+To map reads from the sample ERS12377136 on your catalogue and keep the filtered cram file for further strain analysis, simply run the following command:
 
-### 4. Taxonomic and functional profiling
+```
+meteor mapping -i $SAMPLE_DIR/ERS12377136 -r $CATALOGUE/hs_10_4_gut_taxo/ -o $MAPPING_DIR --kf -t 8
+```  
+
+**_ATTENTION_**: As you noticed, `meteor mapping` only accepts one sample directory as input! To run it on several samples, we have to make a loop (~ 5 minutes to run)...
+
+```
+for SUBDIR in $SAMPLE_DIR/*/; do [ -d "$SUBDIR" ] && meteor mapping -i "$SUBDIR" -o $MAPPING_DIR -r $CATALOGUE_DIR/hs_10_4_gut_taxo/ --kf -t 8; done
+```
+
+...or create a workflow!
+
+You can now inspect the contents of $MAPPING_DIR. Even if you specified the same output directory for all samples, Meteor2 created for each sample a specific subfolder, containing the (1) the gene count table, (2) the filtered cram file (and its index), and (3) a census json file. Check the json file to know which identity threshold was used by Meteor2! And **most importantly**, in the json file you will find information about **mapping rate**, i.e., the percentage of reads that found a match in the gene catalogue. You absolutely need this metrics to know if the catalogue is representative enough of your sample. A correct mapping rate shoud be above 60% (at minimum). If not, it means that your sample contains a significant amount of species that are not in the catalogue, and that a large part of the fastq information was missed. In such a case, a solution is to use another catalogue or create one, more adapted to your project.
+
+If you take a look at the json file, you will see two different fields: the 'overall_alignment_rate' (number of reads that pass bowtie2 threshold divided by total read count) and 'counted_reads' (the actual number of reads that pass the identity threshold filter). In our example, these figures are very low: since Meteor2 fast mode uses only core genes, mapping rate metrics are not relevant to determine if the catalogue is appropriate. 
+
+**_Note_**: Meteor2 doesn't filter reads before mapping on catalogue. We thus recommend to first filter out reads with low-quality, length < 60nt or belonging to the host. If you want to perform rarefaction, you should also consider doing it prior to Meteor2.
+
+### 4. Compute species and functions abundance
 -------------------------
 
-Genes from the catalogue are clustered into Metagenomic Species Pangeomes (MSP) with [MSPminer](https://academic.oup.com/bioinformatics/article/35/9/1544/5106712), and are functionnaly annotated against [KEGG r107](https://academic.oup.com/nar/article/36/suppl_1/D480/2507484), [DBcan](https://academic.oup.com/nar/article/51/W1/W115/7147496?login=true) (carbohydate active enzymes) and [MUSTARD](https://www.nature.com/articles/s41564-018-0292-6) (antibiotic resistant determinants).
+Now that we have the gene count table, we can compute species abundances. As a reminder, genes from the catalogue are clustered into Metagenomic Species Pangenomes based on co-abundance thanks to [MSPminer](https://academic.oup.com/bioinformatics/article/35/9/1544/5106712). Into a single cluster, genes are classified as 'core' or 'accessory'. To correctly assess an MSP abundance, we simply need to compute the mean abundance over 100 core genes of the MSP - that's why we can use 'fast' catalogues. 
 
- MSP and functional profiles are computed from the gene count table with the following command:
+To reduce false positive species that could arise from mismapped reads, abundance of the species without enough core genes detected is forced to 0. With the full catalogue, 'enough' core genes usually means 10% of the 100 core genes used for species profiling. In fast mode, the default threshold is set to 20%.
+
+However, to be comparable between genes, counts must first be normalized for gene length. Two normalization methods are implemented in Meteor2: coverage or FPKM. For more details about the calculation, see [here](#anchor). Meteor2 also enable to perform rarefaction directly on the gene count table, to ensure same sequencing depth between samples. This technique is limited to single-read samples since it could bias paired-end samples. Anyway, if you want to rarefy your samples to a common sequencing depth, we recommend you to do prior to running Meteor2.
+
+As for `meteor mapping`, `meteor profile` takes a single sample as input:
 
 ```
-meteor profile -i <mappingdir/sampledir> -o <profiledir> -r <refdir> -n coverage
+meteor profile -i $MAPPING_DIR/ERS12377136 -r $CATALOGUE_DIR/hs_10_4_gut_taxo/ -o $PROFILES_DIR -n coverage
 ```
 
-The "-n" parameter ensures read count normalization for gene length. If omitted, no normalization will be performed on the gene table.
+To run `meteor profile` on all samples, run the following command:
 
-This profiling step will generate:
-- a Species abundance table;
-- an ARD abundance table (full catalogue only);
-- a DBCAN abundance table (full catalogue only);
-- a Gut Metabolic Modules ([GMM](https://www.nature.com/articles/nmicrobiol201688)) abundance table (from the KO annotation) (full catalogue only).
-- a Gut Brain Modules ([GBM](https://www.nature.com/articles/s41564-018-0337-x)) abundance table (from the KO, EGGNOG and TIGRFAM annotations) (full catalogue only).
+```
+for SUBDIR in $MAPPING_DIR/*/; do [ -d "$SUBDIR" ] && meteor profile -i "$SUBDIR" -o $PROFILES_DIR -r $CATALOGUE_DIR/hs_10_4_gut_taxo/ -n coverage; done
+```
+Have a look at the $PROFILES_DIR directory. Again, Meteor2 created the same architecture, with all results of a sample in one subdirectory. In each subdirectory, the census_stage_2.json file has extended the census_stage_1.json to add new fields related to profiling. For example, we can now check that Meteor2 forced MSP with less than 20% of core genes detected at 0 (field 'msp_filter'). There are three other outputs: the gene raw count table (a symbolic link towards mapping output), the normalized gene count table, and the MSP table.
+
+In the case of full catalogue, the same command would have created all functional tables along with the species tables, without any further parameter. More detais about how functions are computed can be found [here](#anchor).
+
 
 ### 5. Merging
 
+As you have noticed, taxonomic profiles of different samples lie in different subdirectories. To gather them into a single file that will be more convenient for downstream analysis, you can run
+
 To merge output from different samples into a single table, use the following command:
+
+```
+meteor merge -i $PROFILES_DIR -r $CATALOGUE_DIR/hs_10_4_gut_taxo/ -o $MERGING_DIR -p demo
+```
+
+Meteor2 has created the directory $MERGING_DIR (if it did not exist) and merged all sample profiles into a single tsv file. Of note, MSP with 0 abundance in all merged samples are removed from the merged tsv file. In the same time, Meteor2 also generated a taxonomy file (containing taxonomy of the detected MSP) ad a report file, regrouping all information from the census_state_2.json files. All files are prefixed with 'demo' as we specified with the parameter `-p`. Thus, a single merging folder can contain merging output from several runs, if you specify a different prefix. If not, the previous output will simply be deleted.
 
 ```
 meteor merge -i <profiledir> -o <mergingdir>
