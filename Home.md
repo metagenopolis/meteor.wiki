@@ -34,9 +34,9 @@ Typically, the process will follow these steps:
 2. [Organize the fastq into a specific directory structure with **meteor fastq**](#2-import-fastq)
 3. [Generate the gene count table with **meteor mapping**](#3-generate-the-gene-count-table)
 4. [Compute taxonomical and/or functional abundances with **meteor profile**](#4-compute-species-and-functions-abundance)
-5. [Merge sample profiles with **meteor merge**](#5-merging-tables)
-6. Generate strain profiles with **meteor strain**
-7. Build phylogenetic trees with **meteor tree**.
+5. [Merge sample profiles with **meteor merge**](#5-merge-profile-tables)
+6. [Generate strain profiles with **meteor strain**](#6-profile-strain)
+7. [Build phylogenetic trees with **meteor tree**](#7-build-trees)
 
 
 ### 1. Download your catalogue
@@ -134,7 +134,7 @@ Have a look at the $PROFILES_DIR directory. Again, Meteor2 created the same arch
 In the case of full catalogue, the same command would have created all functional tables along with the species tables, without any further parameter. More detais about how functions are computed can be found [here](#anchor).
 
 
-### 5. Merging
+### 5. Merge profile tables
 
 As you have noticed, taxonomic profiles of different samples lie in different subdirectories. To gather them into a single file that will be more convenient for downstream analysis, you can run
 
@@ -146,24 +146,69 @@ meteor merge -i $PROFILES_DIR -r $CATALOGUE_DIR/hs_10_4_gut_taxo/ -o $MERGING_DI
 
 Meteor2 has created the directory $MERGING_DIR (if it did not exist) and merged all sample profiles into a single tsv file. Of note, MSP with 0 abundance in all merged samples are removed from the merged tsv file. In the same time, Meteor2 also generated a taxonomy file (containing taxonomy of the detected MSP) ad a report file, regrouping all information from the census_state_2.json files. All files are prefixed with 'demo' as we specified with the parameter `-p`. Thus, a single merging folder can contain merging output from several runs, if you specify a different prefix. If not, the previous output will simply be deleted.
 
+We now have the MSP abundance table! According the the PRJEB42906 paper, _Parabacteroides distasonis_ was increased by the resistant dextrin. Is it still the case with this sample selection? To find out, first download metadata:
+
 ```
-meteor merge -i <profiledir> -o <mergingdir>
+wget
 ```
 
-### 5. Strain profiling
+```
+library(dplyr)
+library(ggplot2)
+library(ggpubr)
+
+demo_metadata = read.delim("$METADATA_DIR/demo_metadata.tsv", stringsAsFactors = FALSE)
+
+demo_msp = read.delim("$MERGING_DIR/demo_msp.tsv",
+                      stringsAsFactors = FALSE, row.names = 1)
+
+all_metadata = demo_metadata %>%
+  left_join(tibble::rownames_to_column(as.data.frame(t(demo_msp)), var = "sample"),
+            by = join_by(sample))
+
+ggplot(all_metadata, aes(timepoint, msp_0012)) +
+  geom_boxplot() +
+  geom_line(aes(group = individual_id), colour = "lightgrey", linetype = "dashed") +
+  geom_point() +
+  stat_compare_means(paired = T) +
+  theme_pubr()
+
+```
+
+![image](https://github.com/user-attachments/assets/e73752f7-eedb-4aa3-823f-dcecaf4a163e)
+
+
+
+### 6. Profile strain
 -------------------------
 
-Meteor is capable of profiling strains in large metagenomic datasets. It identifies specific mutations from strains and applies them to the  gene catalog MSPs.
+We observed that _P. distasonis_ is strongly increased by resistant dextrin consumption - but not in all individuals! Is there possibly a strain effect?
 
-To use Meteor for strain profiling, use the following command:
+We can answer that question by profiling strains in each sample. From the filtered cram file that we kept at the mapping step, Meteor2 will run freebayes to perform SNP calling and generate a consensus fasta for each MSP - at least, for each MSP with sufficient signal. A consensus fasta consists in the concatenated sequences of the MSP 100 core genes, where the original bases been replaced by alternative bases according to freebayes output. Positions where information is lacking (i.e., not enough reads mapped) are simply replaced by N. We usually consider MSP with at least 80% of the core genes covered at a minimum of 50%. For the purpose of demonstration, since sample depth was rarefied to 100,000 reads, we can lower these threshold to get some signal. **_WARNING_**: with such low thresholds results may not be meaningful, this is for demonstration only!    
+
+To run `meteor strain` on one sample:
+
 ```
-meteor strain -i <mappingdir/sampledir> -o <straindir> -r <refdir>
+meteor strain -i $MAPPING_DIR/ERS12377136 -o $STRAIN_DIR -r $CATALOGUE_DIR/hs_10_4_gut_taxo/ -m 10 -c 0.1 --kc --tmp .; done
+
 ```
 
-Meteor computes mutation rates and trees between strains from samples using a GTR+GAMMA model with the following command:
+To run `meteor strain` on all samples (takes ~30 minutes to run):
+
 ```
-meteor tree -i <straindir> -o <treedir>
+for SUBDIR in $MAPPING_DIR/*/; do [ -d "$SUBDIR" ] && meteor strain -i "$SUBDIR" -o strain -r catalogue/hs_10_4_gut_taxo/ -m 10 -c 0.1 --kc --tmp .; done
+
 ```
+
+### 7. Build trees
+
+Using the different MSP consensus fasta generated for each sample where signal was sufficient, Meteor2 computes mutation rates and build trees between strains from samples using a GTR+GAMMA model with the following command:
+
+```
+meteor tree -i $STRAIN_DIR -o $TREE_DIR -g 1 -t 10
+```
+
+For each MSP with more than 4 samples to follow, Meteor2 generated a tree (.tree file) and a mutation rate matrix (.tsv) file. 
 
 ## The METEOR team
 The main contributors to METEOR:
