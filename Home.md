@@ -150,9 +150,9 @@ To merge output from different samples into a single table, use the following co
 meteor merge -i /profiles -r catalogue/hs_10_4_gut_taxo/ -o merging/ -p demo
 ```
 
-Meteor2 has created the directory `merging/` (if it did not exist) and merged all sample profiles into a single tsv file. Of note, MSP with 0 abundance in all merged samples are removed from the merged tsv file. In the same time, Meteor2 also generated a taxonomy file (containing taxonomy of the detected MSP) ad a report file, regrouping all information from the census_state_2.json files. All files are prefixed with 'demo' as we specified with the parameter `-p`. Thus, a single merging folder can contain merging output from several runs, if you specify a different prefix. If not, the previous output will simply be deleted.
+Meteor2 has created the directory `merging/` (if it did not exist) and merged all sample profiles into a single tsv file. Of note, MSP with 0 abundance in all merged samples are removed from the merged tsv file. In the same time, Meteor2 also generated a taxonomy file (containing taxonomy of the detected MSP) ad a report file, regrouping all information from the census_state_2.json files. All files are prefixed with 'demo' as we specified with the parameter `-p`. Thus, a single merging folder can contain merging output from several runs, if you specify a different prefix. If not, the previous output will simply be deleted. By default, Meteor2 doesn't merge gene tables - to save time and memory. If you need them, for example to inspect accessory genes content of an MSP, add the parameter `-g`/
 
-We now have the MSP abundance table that can be analized in Rserver or directly uploaded in [shaman](#anchor) for example. According the the PRJEB42906 paper, _Parabacteroides distasonis_ was increased by the resistant dextrin. Is it still the case with this sample selection? To find out, first download metadata:
+We now have the MSP abundance table that can be analyzed in Rserver or directly uploaded in [shaman](#anchor) for example. According the the PRJEB42906 paper, _Parabacteroides distasonis_ was increased by the resistant dextrin. Is it still the case with this sample selection? To find out, first download metadata:
 
 ```
 wget
@@ -211,14 +211,15 @@ for SUBDIR in mapping/*/; do [ -d "$SUBDIR" ] && meteor strain -i "$SUBDIR" -o s
 Using the different MSP consensus fasta generated for each sample where signal was sufficient, Meteor2 computes mutation rates and build trees between strains from samples using a GTR+GAMMA model with the following command:
 
 ```
-meteor tree -i $STRAIN_DIR -o $TREE_DIR -g 1 -t 10
+meteor tree -i strain/ -o tree/ -g 1 -t 10
 ```
 
 For each MSP with more than 4 samples to follow, Meteor2 generated a tree (.tree file) and a mutation rate matrix (.tsv) file. 
 
-## Going further
+## Citation
 
-
+If you used Meteor2 in your work, please cite:
+Ghlozlane et al. Meteor2: accurate profiling of microbial communities for shotgun metagenomics. _Manuscript in preparation_
 
 ## The METEOR team
 The main contributors to METEOR:
