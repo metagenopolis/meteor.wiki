@@ -219,6 +219,7 @@ For each MSP with more than 4 samples to follow, Meteor2 generated a tree (.tree
 ## Citation
 
 If you used Meteor2 in your work, please cite:
+
 Ghlozlane et al. Meteor2: accurate profiling of microbial communities for shotgun metagenomics. _Manuscript in preparation_
 
 ## The METEOR team
