@@ -30,8 +30,8 @@ meteor test
 ## Getting started
 
 Typically, the process will follow these steps:
-1. [Download or build a reference catalogue with **meteor download**](#1-download-or-build-a-custom-reference)
-2. [Organize the fastq into a specific directory structure with **meteor fastq**](#2-import-fastq)
+1. [Download or build a reference catalogue with **meteor download**](#1-download-your-catalogue)
+2. [Organize the fastq into a specific directory structure with **meteor fastq**](#2-organize-your-sample-directory)
 3. [Generate the gene count table with **meteor mapping**](#3-generate-the-gene-count-table)
 4. [Compute taxonomical and/or functional abundances with **meteor profile**](#4-compute-species-and-functions-abundance)
 5. [Merge sample profiles with **meteor merge**](#5-merge-profile-tables)
