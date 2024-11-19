@@ -252,7 +252,7 @@ meteor strain -i mapping/ERS12377136 -o strain/ -r catalogue/hs_10_4_gut_taxo/ -
 
 ```
 
-To run `meteor strain` on all samples (takes ~30 minutes to run):
+To run `meteor strain` on all samples (takes ~32 minutes to run, 3.4G):
 
 ```
 for SUBDIR in mapping/*/; do [ -d "$SUBDIR" ] && meteor strain -i "$SUBDIR" -o strain/ -r catalogue/hs_10_4_gut_taxo/ -m 10 -c 0.1 --kc; done
