@@ -146,7 +146,7 @@ meteor merge -i $PROFILES_DIR -r $CATALOGUE_DIR/hs_10_4_gut_taxo/ -o $MERGING_DI
 
 Meteor2 has created the directory $MERGING_DIR (if it did not exist) and merged all sample profiles into a single tsv file. Of note, MSP with 0 abundance in all merged samples are removed from the merged tsv file. In the same time, Meteor2 also generated a taxonomy file (containing taxonomy of the detected MSP) ad a report file, regrouping all information from the census_state_2.json files. All files are prefixed with 'demo' as we specified with the parameter `-p`. Thus, a single merging folder can contain merging output from several runs, if you specify a different prefix. If not, the previous output will simply be deleted.
 
-We now have the MSP abundance table! According the the PRJEB42906 paper, _Parabacteroides distasonis_ was increased by the resistant dextrin. Is it still the case with this sample selection? To find out, first download metadata:
+We now have the MSP abundance table! It can be directly uploaded in [shaman](#anchor) for example. According the the PRJEB42906 paper, _Parabacteroides distasonis_ was increased by the resistant dextrin. Is it still the case with this sample selection? To find out, first download metadata:
 
 ```
 wget
@@ -209,6 +209,10 @@ meteor tree -i $STRAIN_DIR -o $TREE_DIR -g 1 -t 10
 ```
 
 For each MSP with more than 4 samples to follow, Meteor2 generated a tree (.tree file) and a mutation rate matrix (.tsv) file. 
+
+## Going further
+
+
 
 ## The METEOR team
 The main contributors to METEOR:
