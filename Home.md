@@ -38,6 +38,12 @@ Typically, the process will follow these steps:
 6. [Generate strain profiles with **meteor strain**](#6-profile-strain)
 7. [Build phylogenetic trees with **meteor tree**](#7-build-trees)
 
+To run following commands, you need to create a working directory:
+
+```
+mkdir $WORKING_DIR
+cd $WORKING_DIR
+```
 
 ### 1. Download your catalogue
 -------------------------------------------
@@ -46,10 +52,10 @@ Meteor2 requires to download locally a microbial gene catalogue. There are curre
 
 For a given ecosystem, two versions of the catalogue coexist: _full_ and _fast_. The _fast_ version is a streamlined version of the _full_ version, reduced to the 100 core genes of each MSP. It uses less time and memory to process samples, with a slight loss of specificity. Of course, functional profiling, which demands accessory genes detection, estimation and annotation, cannot be perform in fast mode.
 
-Here, for demonstration purpose, we will take advantage of the fast mode, and download the catalogue associated with the human gut ecosytem (1.2 G, ~2 minutes to get the .tar.gz file and extract it):
+Here, for demonstration purpose, we will take advantage of the fast mode, and download the catalogue associated with the human gut ecosytem (1.2 G, ~2 minutes to get the .tar.gz file and extract it). _Don't worry about the output directories, Meteor2 will create them if they do not exist_:
 
 ```
-meteor download -i human_gut --fast -o $CATALOGUE_DIR
+meteor download -i human_gut --fast -o catalogue/
 ```
 
 Don't find your favourite ecosystem? Feel free to open an issue so that we can add it in a future release!
@@ -62,21 +68,21 @@ If you have already built your own catalogue, and you want to use it with Meteor
 
 Meteor2 needs fastq files to be in a specific architecture (basically, one directory for one sample containing all its fastq, associated with specific json files). You will find comparable json files in all Meteor2 output. They are easily recognized thanks to their intruiguing suffix: _census_stage_N.json. In fastq directories, N = 0; in mapping directories, N = 1, etc. Don't overlook them, they are full of highly valuable information, such as "when? what parameters? which version?" or metrics directly computed on samples (examples will come later). 
 
-In this tutorial, we will work on samples from [PRJEB42906](https://www.ebi.ac.uk/ena/browser/view/PRJEB42906), where healthy volunteers consumed a resistant dextrine or a control product and collected their feces at baseline and X weeks later. For saving time, we have selected 8 individuals from the resistant dextrine groups, and rarefied their samples (n = 16) to 100,000 reads each (200M in total). To download them in $FASTQ_DIR, type:
+In this tutorial, we will work on samples from [PRJEB42906](https://www.ebi.ac.uk/ena/browser/view/PRJEB42906), where healthy volunteers consumed a resistant dextrine or a control product and collected their feces at baseline and X weeks later. For saving time, we have selected 8 individuals from the resistant dextrine groups, and rarefied their samples (n = 16) to 100,000 reads each (200M in total). To download them and extract them in `fastq/` directory, type:
 
 ```
 wget
 ```
 
-All the fastq files are downloaded in the same directory. Fortunately, Meteor2 will help you in creating the correct directory structure (here in $SAMPLE_DIR):
+All the fastq files are in the same directory. Fortunately, Meteor2 will help you in creating the correct directory structure (here in `sample/`):
 
 ```
-meteor fastq -i $FASTQ_DIR -o $SAMPLE_DIR
+meteor fastq -i fastq/ -o sample/
 ```
 
-Note that you do not need to create $SAMPLE_DIR; Meteor2 will create it if it does not exist (as all further output directories).
+_Note that you do not need to create `sample/`; Meteor2 will create it if it does not exist (as all Meteor2 output directories)._
 
-Take a few seconds to navigate through $SAMPLE_DIR. You will notice that Meteor2 did not delete the files from $FASTQ_DIR nor did it copied them: only symbolic links were created. So **don't remove or delete the initial files!** Have also a look at the json file that was created. It contains only minimal set of information needed for Meteor2, but if you need to keep more staff about your sample (for example, the sequencing perform), you can add a field 'additional_info' and put anything you want in it.
+Take a few seconds to navigate through `sample/`. You will notice that Meteor2 did not delete the files from `fastq/` nor did it copied them: only symbolic links were created. So **don't remove or delete the initial files!** Have also a look at the json file that was created. It contains only minimal set of information needed for Meteor2, but if you need to keep more staff about your sample (for example, the sequencing perform), you can add a field 'additional_info' and put anything you want in it.
 
 In this case, we had only one fastq per sample. If you have multiple fastq for one file, use the option `-m` so that Meteor2 knows they come from the same sample and should be treated as one unique fastq. For example, if filenames contain the string 'SAMPLE_01' or 'SAMPLE_02', you can specify to Meteor2 to create two directories SAMPLE_01/ and SAMPLE_02/ with the command `-m SAMPLE_\\d+`.
  
@@ -92,13 +98,13 @@ By default, the cram file generated during the mapping step is deleted at the en
 To map reads from the sample ERS12377136 on your catalogue and keep the filtered cram file for further strain analysis, simply run the following command:
 
 ```
-meteor mapping -i $SAMPLE_DIR/ERS12377136 -r $CATALOGUE/hs_10_4_gut_taxo/ -o $MAPPING_DIR --kf -t 8
+meteor mapping -i sample/ERS12377136 -r catalogue/hs_10_4_gut_taxo/ -o mapping/ --kf -t 8
 ```  
 
 **_ATTENTION_**: As you noticed, `meteor mapping` only accepts one sample directory as input! To run it on several samples, we have to make a loop (~ 5 minutes to run)...
 
 ```
-for SUBDIR in $SAMPLE_DIR/*/; do [ -d "$SUBDIR" ] && meteor mapping -i "$SUBDIR" -o $MAPPING_DIR -r $CATALOGUE_DIR/hs_10_4_gut_taxo/ --kf -t 8; done
+for SUBDIR in sample/*/; do [ -d "$SUBDIR" ] && meteor mapping -i "$SUBDIR" -o mapping/ -r catalogue/hs_10_4_gut_taxo/ --kf -t 8; done
 ```
 
 ...or create a workflow!
@@ -121,15 +127,15 @@ However, to be comparable between genes, counts must first be normalized for gen
 As for `meteor mapping`, `meteor profile` takes a single sample as input:
 
 ```
-meteor profile -i $MAPPING_DIR/ERS12377136 -r $CATALOGUE_DIR/hs_10_4_gut_taxo/ -o $PROFILES_DIR -n coverage
+meteor profile -i mapping/ERS12377136 -r catalogue/hs_10_4_gut_taxo/ -o profiles/ -n coverage
 ```
 
 To run `meteor profile` on all samples, run the following command:
 
 ```
-for SUBDIR in $MAPPING_DIR/*/; do [ -d "$SUBDIR" ] && meteor profile -i "$SUBDIR" -o $PROFILES_DIR -r $CATALOGUE_DIR/hs_10_4_gut_taxo/ -n coverage; done
+for SUBDIR in mapping/*/; do [ -d "$SUBDIR" ] && meteor profile -i "$SUBDIR" -o profiles/ -r catalogue/hs_10_4_gut_taxo/ -n coverage; done
 ```
-Have a look at the $PROFILES_DIR directory. Again, Meteor2 created the same architecture, with all results of a sample in one subdirectory. In each subdirectory, the census_stage_2.json file has extended the census_stage_1.json to add new fields related to profiling. For example, we can now check that Meteor2 forced MSP with less than 20% of core genes detected at 0 (field 'msp_filter'). There are three other outputs: the gene raw count table (a symbolic link towards mapping output), the normalized gene count table, and the MSP table.
+Have a look at the `profiles/` directory. Again, Meteor2 created the same architecture, with all results of a sample in one subdirectory. In each subdirectory, the census_stage_2.json file has extended the census_stage_1.json to add new fields related to profiling. For example, we can now check that Meteor2 forced MSP with less than 20% of core genes detected at 0 (field 'msp_filter'). There are three other outputs: the gene raw count table (a symbolic link towards mapping output), the normalized gene count table, and the MSP table.
 
 In the case of full catalogue, the same command would have created all functional tables along with the species tables, without any further parameter. More detais about how functions are computed can be found [here](#anchor).
 
@@ -141,12 +147,12 @@ As you have noticed, taxonomic profiles of different samples lie in different su
 To merge output from different samples into a single table, use the following command:
 
 ```
-meteor merge -i $PROFILES_DIR -r $CATALOGUE_DIR/hs_10_4_gut_taxo/ -o $MERGING_DIR -p demo
+meteor merge -i /profiles -r catalogue/hs_10_4_gut_taxo/ -o merging/ -p demo
 ```
 
-Meteor2 has created the directory $MERGING_DIR (if it did not exist) and merged all sample profiles into a single tsv file. Of note, MSP with 0 abundance in all merged samples are removed from the merged tsv file. In the same time, Meteor2 also generated a taxonomy file (containing taxonomy of the detected MSP) ad a report file, regrouping all information from the census_state_2.json files. All files are prefixed with 'demo' as we specified with the parameter `-p`. Thus, a single merging folder can contain merging output from several runs, if you specify a different prefix. If not, the previous output will simply be deleted.
+Meteor2 has created the directory `merging/` (if it did not exist) and merged all sample profiles into a single tsv file. Of note, MSP with 0 abundance in all merged samples are removed from the merged tsv file. In the same time, Meteor2 also generated a taxonomy file (containing taxonomy of the detected MSP) ad a report file, regrouping all information from the census_state_2.json files. All files are prefixed with 'demo' as we specified with the parameter `-p`. Thus, a single merging folder can contain merging output from several runs, if you specify a different prefix. If not, the previous output will simply be deleted.
 
-We now have the MSP abundance table! It can be directly uploaded in [shaman](#anchor) for example. According the the PRJEB42906 paper, _Parabacteroides distasonis_ was increased by the resistant dextrin. Is it still the case with this sample selection? To find out, first download metadata:
+We now have the MSP abundance table that can be analized in Rserver or directly uploaded in [shaman](#anchor) for example. According the the PRJEB42906 paper, _Parabacteroides distasonis_ was increased by the resistant dextrin. Is it still the case with this sample selection? To find out, first download metadata:
 
 ```
 wget
@@ -157,9 +163,9 @@ library(dplyr)
 library(ggplot2)
 library(ggpubr)
 
-demo_metadata = read.delim("$METADATA_DIR/demo_metadata.tsv", stringsAsFactors = FALSE)
+demo_metadata = read.delim("metadata/demo_metadata.tsv", stringsAsFactors = FALSE)
 
-demo_msp = read.delim("$MERGING_DIR/demo_msp.tsv",
+demo_msp = read.delim("merging/demo_msp.tsv",
                       stringsAsFactors = FALSE, row.names = 1)
 
 all_metadata = demo_metadata %>%
@@ -189,14 +195,14 @@ We can answer that question by profiling strains in each sample. From the filter
 To run `meteor strain` on one sample:
 
 ```
-meteor strain -i $MAPPING_DIR/ERS12377136 -o $STRAIN_DIR -r $CATALOGUE_DIR/hs_10_4_gut_taxo/ -m 10 -c 0.1 --kc --tmp .; done
+meteor strain -i mapping/ERS12377136 -o strain/ -r catalogue/hs_10_4_gut_taxo/ -m 10 -c 0.1 --kc; done
 
 ```
 
 To run `meteor strain` on all samples (takes ~30 minutes to run):
 
 ```
-for SUBDIR in $MAPPING_DIR/*/; do [ -d "$SUBDIR" ] && meteor strain -i "$SUBDIR" -o strain -r catalogue/hs_10_4_gut_taxo/ -m 10 -c 0.1 --kc --tmp .; done
+for SUBDIR in mapping/*/; do [ -d "$SUBDIR" ] && meteor strain -i "$SUBDIR" -o strain/ -r catalogue/hs_10_4_gut_taxo/ -m 10 -c 0.1 --kc; done
 
 ```
 
