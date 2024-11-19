@@ -189,7 +189,7 @@ In the case of full catalogue, the same command would have created all functiona
 As you have noticed, taxonomic profiles of different samples lie in different subdirectories. To gather them into a single file that will be more convenient for downstream analysis, you can run:
 
 ```
-meteor merge -i /profiles -r catalogue/hs_10_4_gut_taxo/ -o merging/ -p demo
+meteor merge -i profiles/ -r catalogue/hs_10_4_gut_taxo/ -o merging/ -p demo
 ```
 By default, Meteor2 doesn't merge gene tables - to save time and memory. If you need them, for example to inspect accessory genes content of an MSP, add the parameter `-g`.
 
