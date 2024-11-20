@@ -270,7 +270,71 @@ Using the different MSP consensus fasta generated for each sample where signal w
 meteor tree -i strain/ -o tree/ -g 1 -t 10
 ```
 
-For each MSP with more than 4 samples to follow, Meteor2 generated a tree (.tree file) and a mutation rate matrix (.tsv) file. 
+#### Output
+Like `meteor merge`, `meteor tree` will gather information from all samples to create an output. For each MSP with more than 4 samples to follow, Meteor2 generated:
+
+- a multifasta file (.fasta) grouping available sequences from all individuals;
+- a tree file (.tree) that can be visualized with [iTOL](https://itol.embl.de/) for example;
+- a mutation rate matrix file (.tsv), giving the mutation rates between each pair of indivudual. 
+
+#### Simple visualization in R
+
+With such a low sequencing depth, `meteor strain` and `meteor tree` output are not meaningful (don't forget you used `-m 10` and `-c 0.1` as parameters to follow some strains!). For visualization purposes, we have run the whole process (`meteor mapping`, `meteor strain` and `meteor tree`) on the raw samples (without rarefaction). You can download the tree and mutation rate files of _Parabacteroides distasonis_ that resulted from that process here:
+
+```
+wget
+```
+
+Now you can display the mutation matrix as a heatmap:
+
+```
+library(ComplexHeatmap)
+library(ggplot2)
+library(ggpubr)
+
+demo_metadata = read.delim("metadata/demo_metadata.tsv", stringsAsFactors = FALSE)
+rownames(demo_metadata) = demo_metadata$sample
+mutation_matrix = as.matrix(read.delim("tree_raw/msp_0012.tsv", stringsAsFactors = FALSE, row.names = 1))
+
+Heatmap(mutation_matrix,
+        name = "Dist",
+        border = TRUE,
+        col = circlize::colorRamp2(c(0, 0.007), c("red", "white")),
+        show_column_names = FALSE,
+        show_row_names = FALSE,
+        show_heatmap_legend = TRUE,
+        top_annotation = HeatmapAnnotation(ind = demo_metadata[colnames(mutation_matrix), c("individual_id")],
+                                           logFC = demo_metadata[colnames(mutation_matrix), c("logFC")],
+                                           col = list(logFC = circlize::colorRamp2(c(-5, 0, 5), c("#D55E00", "white", "#0072B2")),
+                                                      ind = setNames(rainbow(8), unique(demo_metadata$individual_id))),
+                                           annotation_name_side = "left",
+                                           show_legend = TRUE))
+
+```
+
+![image](https://github.com/user-attachments/assets/50a84b97-0c1b-48d7-bb9d-952e700e27ac)
+
+Or visualize directly the tree in R:
+
+```
+library(ggplot2)
+library(ggpubr)
+library(ggtree)
+
+demo_metadata = read.delim("metadata/demo_metadata.tsv", stringsAsFactors = FALSE)
+rownames(demo_metadata) = demo_metadata$sample
+
+tree = ape::read.tree("tree_raw/msp_0012.tree")
+p = ggtree(tree) %<+% demo_metadata
+
+p + geom_tiplab(offset = 0.001, hjust = 1, size = 3) +
+  geom_tippoint(aes(shape = logFC > 0, color = individual_id), size = 3) 
+
+
+```
+
+![image](https://github.com/user-attachments/assets/a4ff772d-8c40-43df-9a60-3c4cb58e4adf)
+
 
 ## Citation
 
