@@ -202,7 +202,7 @@ Meteor2 has created the directory `merging/` (if it did not exist) and merged al
 We now have the MSP abundance table that can be analyzed in Rserver or directly uploaded in [shaman](#anchor) for example. According the the [PRJEB42906 paper](https://doi.org/10.1002/mnfr.202101091), _Parabacteroides distasonis_ was increased by the resistant dextrin. Is it still the case with this sample selection? To find out, first download metadata:
 
 ```
-wget
+wget https://zenodo.org/records/14197452/files/metadata.tar.gz; tar -xzf metadata.tar.gz
 ```
 
 ```
@@ -248,7 +248,7 @@ For the purpose of demonstration, since sample depth was rarefied to 100,000 rea
 To run `meteor strain` on one sample:
 
 ```
-meteor strain -i mapping/ERS12377136 -o strain/ -r catalogue/hs_10_4_gut_taxo/ -m 10 -c 0.1 --kc; done
+meteor strain -i mapping/ERS12377136 -o strain/ -r catalogue/hs_10_4_gut_taxo/ -m 10 -c 0.1 --kc
 
 ```
 
@@ -282,7 +282,7 @@ Like `meteor merge`, `meteor tree` will gather information from all samples to c
 With such a low sequencing depth, `meteor strain` and `meteor tree` output are not meaningful (don't forget you used `-m 10` and `-c 0.1` as parameters to follow some strains!). For visualization purposes, we have run the whole process (`meteor mapping`, `meteor strain` and `meteor tree`) on the raw samples (without rarefaction). You can download the tree and mutation rate files of _Parabacteroides distasonis_ that resulted from that process here:
 
 ```
-wget
+wget https://zenodo.org/records/14197452/files/tree_raw.tar.gz; tar -xzf tree_raw.tar.gz
 ```
 
 Now you can display the mutation matrix as a heatmap:
