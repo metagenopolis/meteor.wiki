@@ -78,7 +78,7 @@ Meteor2 needs fastq files to be in a specific architecture (basically, one direc
 In this tutorial, we will work on samples from [PRJEB42906](https://www.ebi.ac.uk/ena/browser/view/PRJEB42906), where healthy volunteers consumed a resistant dextrine or a control product and collected their feces at baseline and X weeks later. For saving time, we have selected 8 individuals from the resistant dextrine groups, and rarefied their samples (n = 16) to 100,000 reads each (200M in total). To download them and extract them in `fastq/` directory, type:
 
 ```
-wget
+wget https://zenodo.org/records/14197452/files/fastq.tar.gz; tar -xzf fastq.tar.gz
 ```
 
 #### Code
