@@ -53,18 +53,11 @@ Meteor2 requires to download locally a microbial gene catalogue. There are curre
 For a given ecosystem, two versions of the catalogue coexist: _full_ and _fast_. The _fast_ version is a streamlined version of the _full_ version, reduced to the 100 core genes of each MSP. It uses less time and memory to process samples, with a slight loss of specificity. Of course, functional profiling, which demands accessory genes detection, estimation and annotation, cannot be perform in fast mode.
 
 #### Code
-Here, for demonstration purpose, we will take advantage of the fast mode, and download the catalogue associated with the human gut ecosytem (1.2 G, ~2 minutes to get the .tar.gz file and extract it). _Don't worry about the output directories, Meteor2 will create them if they do not exist_:
+Here, for demonstration purpose, we will take advantage of the fast mode, and download the catalogue associated with the human gut ecosytem (800 MB, ~2 minutes to get the .tar.gz file and extract it). _Don't worry about the output directories, Meteor2 will create them if they do not exist_:
 
 ```
 meteor download -i human_gut --fast -o catalogue/
 ```
-
-#### Missing catalogue
-
-Don't find your favourite ecosystem? Feel free to open an issue so that we can add it in a future release!
-
-If you have already built your own catalogue, and you want to use it with Meteor2, we explain [here](#anchor) how you can achieve this.
-
 
 ### 2. Organize your sample directory
 -------------------
