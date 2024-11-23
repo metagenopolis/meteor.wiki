@@ -10,7 +10,6 @@ Besides python packages dependencies, Meteor requires:
 - python 3.10+
 - [bowtie2 2.3.5+](https://github.com/BenLangmead/bowtie2)
 - [freebayes 1.3.6+](https://github.com/freebayes/freebayes)
-<!-- - [mafft 7.487+](https://mafft.cbrc.jp/alignment/software/) -->
 
 ## Installation
 
@@ -30,19 +29,18 @@ meteor test
 ## Getting started
 
 Typically, the process will follow these steps:
-1. [Download or build a reference catalogue with **meteor download**](#1-download-your-catalogue)
-2. [Organize the fastq into a specific directory structure with **meteor fastq**](#2-organize-your-sample-directory)
-3. [Generate the gene count table with **meteor mapping**](#3-generate-the-gene-count-table)
-4. [Compute taxonomical and/or functional abundances with **meteor profile**](#4-compute-species-and-functions-abundance)
-5. [Merge sample profiles with **meteor merge**](#5-merge-profile-tables)
-6. [Generate strain profiles with **meteor strain**](#6-profile-strain)
-7. [Build phylogenetic trees with **meteor tree**](#7-build-trees)
+1. [Download or build a reference catalogue](#1-download-your-catalogue)
+2. [Organize the fastq into a specific directory structure](#2-organize-your-sample-directory)
+3. [Generate the gene count table](#3-generate-the-gene-count-table)
+4. [Compute taxonomical and/or functional abundances](#4-compute-species-and-functions-abundance)
+5. [Merge sample profiles](#5-merge-profile-tables)
+6. [Generate strain profiles](#6-profile-strain)
+7. [Build phylogenetic trees](#7-build-trees)
 
-To run following commands, you need to create a working directory:
+To run following R plots, you might need to install the R dependencies in your conda environment:
 
 ```
-mkdir $WORKING_DIR
-cd $WORKING_DIR
+conda install -c conda-forge -c bioconda -c r  R r-dplyr r-ggplot2 r-ggpubr bioconductor-complexheatmap bioconductor-ggtree
 ```
 
 ### 1. Download your catalogue
@@ -329,30 +327,8 @@ p = ggtree(tree) %<+% demo_metadata
 
 p + geom_tiplab(offset = 0.001, hjust = 1, size = 3) +
   geom_tippoint(aes(shape = logFC > 0, color = individual_id), size = 3) 
-
-
 ```
 
 ![image](https://github.com/user-attachments/assets/a4ff772d-8c40-43df-9a60-3c4cb58e4adf)
 
 
-## Citation
-
-If you used Meteor2 in your work, please cite:
-
-Ghozlane et al. **Meteor2: accurate profiling of microbial communities for shotgun metagenomics.** _Manuscript in preparation_
-
-## The METEOR team
-The main contributors to METEOR:
-
-* Franck Gauthier
-* Amine Ghozlane
-* Florian Plaza Oñate
-* Nicolas Pons
-* Florence Thirion
-
-
-## Acknowledgements
-Special thanks to the following people:
-* Mathieu Almeida
-* Emmanuelle Le Chatelier
