@@ -56,7 +56,7 @@ For a given ecosystem, two versions of the catalogue coexist: _full_ and _fast_.
 Here, for demonstration purpose, we will take advantage of the fast mode, and download the catalogue associated with the human gut ecosytem (800 MB, ~2 minutes to get the .tar.gz file and extract it). _Don't worry about the output directories, Meteor2 will create them if they do not exist_:
 
 ```
-meteor download -i human_gut --fast -o catalogue/
+meteor download -i hs_10_4_gut --fast -o catalogue/
 ```
 
 ### 2. Organize your sample directory
